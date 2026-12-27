@@ -17,6 +17,7 @@ This file is the handoff for a new session: what is done, where everything is, t
 | Phase 2: ML model + SHAP | ✅ Done, model saved |
 | Backend (FastAPI) | ✅ Done, 5 tests pass |
 | Frontend (React + Vite) | ✅ Done, tested locally |
+| "Best offer" endpoint + Try page reframe | ⬜ To do (section 7.0) |
 | Deployment (Render + Vercel) | ⬜ To do |
 | Short report for the professor | ⬜ To do |
 | README.md | ⬜ To do |
@@ -98,6 +99,33 @@ Data source: https://www.kaggle.com/datasets/teejmahal20/airline-passenger-satis
 
 ## 7. What is left
 
+### 7.0 New feature: "best offer" recommendation (do this before deploying)
+
+**Why:** predicting satisfaction for a flight that already happened is weak on its own (the passenger could just be asked). The real value is for the **airline**: understand what drives satisfaction, simulate changes, and **choose the best action for a given passenger**, ideally **before they land** using only what is already known (booking, check-in, boarding, wifi…).
+
+**Backend: `POST /recommend`**
+- **Input:** the same passenger as `/predict`, but the 14 ratings are **optional** (early in the trip only some are known). Missing ratings are filled with a typical value (e.g., the training median) and the response says which ones were assumed.
+- **A fixed catalogue of offers**, each simulated as a change to the passenger's features, with a cost tier (low / medium / high). Suggested catalogue:
+
+  | Offer | Simulated change | Cost |
+  |---|---|---|
+  | Free Wi-Fi pass | Inflight wifi → 5 | low |
+  | Priority boarding / fast track | Online boarding → 5, Checkin → 5 | low |
+  | Meal or drink voucher | Food and drink → 5 | low |
+  | Extra-legroom seat | Leg room → 5, Seat comfort +1 | medium |
+  | Lounge access | Food and drink +1, Gate location +1 | medium |
+  | Upgrade to Business | Class → Business | high |
+
+  Never lower a rating; cap at 5. An offer whose ratings are already at 5 gives no gain.
+- **Output:** current probability, then each offer with its new probability, **gain in points**, cost tier, and a `recommended` flag on the best one (highest gain; break ties with the lower cost; optionally rank by gain per cost tier). Also return a short `reason` built from SHAP (e.g., "Wi-Fi rated 2/5 is the main negative factor").
+- Add tests: offers never decrease satisfaction for an improved rating, the best offer is flagged, and partial input works.
+- Be honest in the UI and the report: offers are **simulated as rating improvements** (an assumption), not measured effects.
+
+**Frontend**
+- **Reframe the Try page** as an airline tool: title "Simulate a passenger." and subtitle along the lines of "Describe a flight the way a passenger would rate it, see what drives their satisfaction, and find the best offer to win them back." Update the landing copy to match.
+- On the result page, add a **"Best offer"** card: the recommended offer highlighted, then the other offers ranked with gain and cost tier. Each can be applied to see the new prediction (reuse the existing "Apply" pattern).
+- Optional: an **"Early warning" mode** where the user can stop after the services known before landing (booking, check-in, boarding, wifi) and get the best offer with the rest assumed.
+
 ### 7.1 Deployment
 1. **Backend on Render** (free web service): root directory `phase2-airline/backend`, build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, Python 3.12 (set `PYTHON_VERSION=3.12.15`), health check `/health`. The model is loaded from `../ml/models/model.joblib`; check that Render keeps the parent folder when a root directory is set, otherwise set `MODEL_PATH` or copy the model. Free tier sleeps: the frontend already shows a "waking up" message.
 2. **Frontend on Vercel:** root directory `phase2-airline/frontend`, framework Vite, env var `VITE_API_URL=<Render URL>`.
@@ -107,7 +135,7 @@ Data source: https://www.kaggle.com/datasets/teejmahal20/airline-passenger-satis
 ### 7.2 Short report for the professor (in French, not too long)
 - Part 1: the professor's project (Q1–Q29), short answers with the key numbers from section 3.
 - Part 2: extension to the airline dataset: same method, results from section 4.
-- Part 3: ML model, evaluation, SHAP, app architecture and link.
+- Part 3: ML model, evaluation, SHAP, the "best offer" recommendation (prescriptive use), app architecture and link. Make the point that the model is mainly useful to understand and simulate, not only to predict.
 - Limits and conclusion.
 - Put it in `report/`.
 
