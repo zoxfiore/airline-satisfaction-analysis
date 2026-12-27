@@ -1,0 +1,197 @@
+{
+  "metrics": {
+    "model": "Gradient Boosting (HistGradientBoostingClassifier)",
+    "test_accuracy": 0.9644,
+    "test_f1": 0.9579,
+    "test_roc_auc": 0.9947,
+    "cv_roc_auc": 0.9946,
+    "n_train": 95704,
+    "n_test": 23863
+  },
+  "top_factors": [
+    {
+      "feature": "Type of Travel",
+      "mean_abs_impact": 1.974
+    },
+    {
+      "feature": "Online boarding",
+      "mean_abs_impact": 1.487
+    },
+    {
+      "feature": "Inflight wifi service",
+      "mean_abs_impact": 1.305
+    },
+    {
+      "feature": "Customer Type",
+      "mean_abs_impact": 0.732
+    },
+    {
+      "feature": "Class",
+      "mean_abs_impact": 0.4
+    },
+    {
+      "feature": "Baggage handling",
+      "mean_abs_impact": 0.297
+    },
+    {
+      "feature": "Checkin service",
+      "mean_abs_impact": 0.242
+    },
+    {
+      "feature": "Seat comfort",
+      "mean_abs_impact": 0.229
+    },
+    {
+      "feature": "Age",
+      "mean_abs_impact": 0.214
+    },
+    {
+      "feature": "Inflight service",
+      "mean_abs_impact": 0.212
+    },
+    {
+      "feature": "Inflight entertainment",
+      "mean_abs_impact": 0.207
+    },
+    {
+      "feature": "Gate location",
+      "mean_abs_impact": 0.179
+    },
+    {
+      "feature": "Cleanliness",
+      "mean_abs_impact": 0.156
+    },
+    {
+      "feature": "Leg room service",
+      "mean_abs_impact": 0.135
+    },
+    {
+      "feature": "On-board service",
+      "mean_abs_impact": 0.121
+    },
+    {
+      "feature": "Departure Delay in Minutes",
+      "mean_abs_impact": 0.111
+    },
+    {
+      "feature": "Ease of Online booking",
+      "mean_abs_impact": 0.06
+    },
+    {
+      "feature": "Flight Distance",
+      "mean_abs_impact": 0.059
+    },
+    {
+      "feature": "Departure/Arrival time convenient",
+      "mean_abs_impact": 0.056
+    },
+    {
+      "feature": "Food and drink",
+      "mean_abs_impact": 0.015
+    },
+    {
+      "feature": "Gender",
+      "mean_abs_impact": 0.003
+    }
+  ],
+  "themes": {
+    "Comfort": {
+      "items": [
+        "Cleanliness",
+        "Food and drink",
+        "Seat comfort",
+        "Inflight entertainment"
+      ]
+    },
+    "Convenience": {
+      "items": [
+        "Ease of Online booking",
+        "Gate location",
+        "Departure/Arrival time convenient",
+        "Inflight wifi service"
+      ]
+    },
+    "Staff": {
+      "items": [
+        "Inflight service",
+        "Baggage handling",
+        "On-board service",
+        "Leg room service"
+      ]
+    },
+    "Boarding": {
+      "items": [
+        "Online boarding",
+        "Checkin service"
+      ]
+    }
+  },
+  "profiles": [
+    {
+      "id": 3,
+      "name": "Delighted",
+      "share_pct": 28.6,
+      "satisfied_pct": 85.5,
+      "themes": {
+        "Comfort": 4.1,
+        "Convenience": 3.39,
+        "Staff": 4.2,
+        "Boarding": 4.26
+      }
+    },
+    {
+      "id": 1,
+      "name": "Good service, weak convenience",
+      "share_pct": 32.0,
+      "satisfied_pct": 39.3,
+      "themes": {
+        "Comfort": 3.47,
+        "Convenience": 2.82,
+        "Staff": 3.67,
+        "Boarding": 3.32
+      }
+    },
+    {
+      "id": 0,
+      "name": "Average, weak staff",
+      "share_pct": 21.1,
+      "satisfied_pct": 20.5,
+      "themes": {
+        "Comfort": 2.95,
+        "Convenience": 3.04,
+        "Staff": 2.75,
+        "Boarding": 3.1
+      }
+    },
+    {
+      "id": 2,
+      "name": "Poor experience",
+      "share_pct": 18.2,
+      "satisfied_pct": 6.7,
+      "themes": {
+        "Comfort": 2.35,
+        "Convenience": 2.5,
+        "Staff": 3.04,
+        "Boarding": 2.05
+      }
+    }
+  ],
+  "class_comfort_pct": {
+    "Business": {
+      "low": 13.3,
+      "medium": 29.4,
+      "high": 57.3
+    },
+    "Eco": {
+      "low": 30.4,
+      "medium": 31.4,
+      "high": 38.2
+    },
+    "Eco Plus": {
+      "low": 28.6,
+      "medium": 32.3,
+      "high": 39.0
+    }
+  },
+  "satisfaction_rate_pct": 42.6
+}
