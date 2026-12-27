@@ -3,4 +3,5 @@ __pycache__/
 .ipynb_checkpoints/
 node_modules/
 phase2-airline/data/raw/
+phase2-airline/data/processed/
 .env
