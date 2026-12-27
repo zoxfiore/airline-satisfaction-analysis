@@ -1,152 +1,124 @@
-# Project Plan — Analyse de Données (ACP · AFC · ACM) → ML App
+# Project Plan and Handoff
 
-**Student:** RAMI Zohair — ENSAM Casablanca, CI2 IAGI 2026-2027
-**Brief:** `RAMI Zohair.docx.pdf`
+**Student:** RAMI Zohair, ENSAM Casablanca, CI2 IAGI 2026-2027
+**Repo:** https://github.com/zoxfiore/airline-satisfaction-analysis
+**App name:** AirSense
 
-The project has two phases:
-
-1. **Phase 1: the professor's project.** Answer the 29 questions of the brief on `DataSet3` (40 respondents). This is the graded part, so it is finished first.
-2. **Phase 2: the extension.** Apply the same methodology to a large real dataset (Airline Passenger Satisfaction, about 130k passengers), add an ML model that predicts satisfaction and explains why, and deploy it as a web app (FastAPI + React on Vercel).
-
-The final deliverable is one report covering both phases, plus the link to the deployed app.
+This file is the handoff for a new session: what is done, where everything is, the key numbers, and what is left.
 
 ---
 
-## Phase 1 — Professor's project (DataSet3)
+## 1. Status
 
-### Dataset
-
-`DataSet3.xlsx - Donnees_Originales.csv`: **n = 40**, 12 columns.
-
-| Column | Type | Meaning |
-|---|---|---|
-| `N` | id | Respondent number |
-| `SEX` | categorical (1, 2) | Sex |
-| `Tr_Age` | ordinal (1–6) | Age bracket |
-| `Stsoc` | categorical (1–3) | Marital status (situation matrimoniale) |
-| `Cat_Nsco` | ordinal (1–3) | Education level |
-| `Cat_fct` | categorical (1–3) | Job category |
-| `PDA`, `RPM`, `RSP`, `CBA`, `SAR`, `FAM` | Likert 1–5 | Questionnaire items |
-
-> **No codebook (part of the exercise):** the variables are treated by their codes, and the structure is derived from the data.
-> - **Q1 (reversed items):** detected statistically. An item correlated negatively with most others is a candidate for `6 − X`, confirmed if Cronbach's alpha improves.
->   - First look: **RPM** correlates negatively with CBA (−0.40) and SAR (−0.45), so it's the main candidate.
-> - **Q4 (item groups):** defined from correlations, then confirmed by the ACP.
-> - **Dimension names:** neutral, e.g. "Dimension 1 (CBA, SAR, FAM)". State this choice in the report.
->
-> Small categories to watch: Stsoc = 3 (3 people), Tr_Age 4–5 (2 each), Cat_Nsco = 1 (4).
-
-### Notebook structure
-
-There is one notebook per part. Each part saves its output, and the next part loads it.
-
-| Notebook | Brief questions | Output |
-|---|---|---|
-| `preprocessing.ipynb` | Q1–Q4: recoding, distributions, correlations, internal consistency | `data_clean.csv` |
-| `acp.ipynb` | Q5–Q17: standardization, KMO, eigenvalues, Varimax, loadings, cos², contributions, correlation circle, Welch t-test + Cohen's d by sex | `dimensions.csv` (items per dimension) |
-| `afc.ipynb` | Q18–Q23: mean scores → faible / moyen / élevé, contingency tables, χ², profiles, residuals, AFC for **Sexe × Dim2** and **Stsoc × Dim2** | `scores_categories.csv` |
-| `acm.ipynb` | Q24–Q29: disjunctive table, Burt table, ACM (Dim1 + Dim2 active, Sexe + Stsoc supplementary), maps, ≥ 3 profiles | figures |
-
-### Key rules from the brief
-- KMO: < 0.50 insufficient · 0.60–0.70 acceptable · 0.70–0.80 satisfactory · 0.80–0.90 very good · > 0.90 excellent. A low individual KMO is **discussed**, not automatically removed.
-- Choose the number of components using the elbow, Kaiser, cumulative variance and interpretability.
-- Keep enough components to explain **65–75%** of the variance for the AFC part.
-- Group items with |loading| ≥ 0.40 on the rotated axes and flag cross-loadings.
-- Do not confuse loadings, contributions and cos².
-- Only name a component if several coherent items support it.
-- The AFC uses **mean scores** `S_id = (1/p_d) Σ X_ij`, not ACP factor scores.
-  - Categories: faible 1–2.33 · moyen 2.34–3.67 · élevé 3.68–5.
-- With only two modalities (e.g. sex) there is just **one axis**, so use a 1-D representation.
-
-### Expected difficulties (to discuss in the report, not hide)
-- **Only 6 items.** The ACP structure will be thin, and the KMO may be mediocre.
-- **n = 40.** Expected counts < 5 in the contingency tables, especially Stsoc 3×3, so the χ² conditions will likely fail. Remedies: merge modalities or use Fisher's exact test, and discuss.
-- Some categories may be empty, e.g. no one in "faible" for a dimension.
-
-### Tools
-Python, pandas, numpy, matplotlib/seaborn, scipy, scikit-learn, `factor_analyzer` (KMO, Varimax), `prince` (CA/MCA) or a manual SVD implementation, `pingouin` (Cronbach, Welch).
-
----
-
-## Phase 2 — Extension: Airline Passenger Satisfaction
-
-### Why this dataset
-It has the same structure as the professor's data, at scale, **plus a real outcome to predict**:
-
-| Professor's project | Airline dataset |
+| Part | Status |
 |---|---|
-| Likert items 1–5 | 14 service ratings 0–5 (0 = not applicable) |
-| Sociodemographics | Gender, Age, Customer Type, Type of Travel, Class |
-| 40 respondents | ~130,000 passengers |
-| No outcome | **`satisfaction`**: satisfied vs neutral/dissatisfied |
-
-Source: Kaggle, "Airline Passenger Satisfaction" (train ≈ 104k + test ≈ 26k).
-Also includes flight distance and departure/arrival delays.
-Limitation: the original source isn't well documented, so mention it in the report.
-
-> First step: download and inspect the dataset to confirm it's as clean as expected (missing values, the "0 = N/A" ratings, class balance).
-
-### 2a. Same pipeline as Phase 1
-- **Preprocessing:** treat `0` as missing (not applicable), then impute or exclude it. Handle the missing `Arrival Delay` values, check the distributions, correlations and Cronbach's alpha.
-- **ACP:** expect interpretable dimensions such as *In-flight comfort*, *Digital / booking services* and *Ground / airport service*, using KMO, Varimax and loadings.
-- **Welch t-test:** dimension scores by gender, and by type of travel.
-- **AFC:** e.g. Gender × Dim2, Class × Dim2, Type of Travel × Dim2. With n = 130k the χ² test is always significant, so **interpret effect sizes** (Cramér's V) and residuals, not just p-values.
-- **ACM:** passenger profiles, e.g. "demanding business traveler" or "price-focused leisure traveler".
-
-### 2b. Machine learning
-
-**Main model: predict satisfaction.**
-- Target: `satisfaction` (binary).
-- Inputs: the 14 service ratings, demographics, travel info, delays.
-- Models: Logistic Regression (baseline, interpretable), then Random Forest / XGBoost or LightGBM.
-- Evaluation: train/test split (the dataset's own split) and cross-validation. Metrics: accuracy, F1, ROC-AUC, confusion matrix.
-- **Explainability:** SHAP values, to show which services push a given passenger toward satisfied or not satisfied.
-- Compare: model on raw items vs model on ACP dimension scores, i.e. what the dimensionality reduction costs or gains.
-
-**Secondary: profile assignment.**
-Assign a new passenger to one of the ACM/clustering profiles.
-
-> ⚠️ **No target leakage:** the target must be a real outcome (`satisfaction`), never a score computed from the inputs themselves.
-
-### 2c. The app
-
-**Backend: FastAPI (Python).**
-- `POST /predict`: passenger info + ratings → satisfaction probability + top reasons (SHAP).
-- `POST /simulate`: "what if service X improves by +1 star" → new satisfaction rate.
-- `GET /analysis`: precomputed ACP / AFC / ACM results for the charts.
-- `GET /profiles`: profile descriptions.
-- The model is saved with `joblib`.
-- Hosting: **Render or Hugging Face Spaces** (Vercel's Python functions struggle with the size of numpy + sklearn).
-- Note: free tiers sleep, so the first request can take about 30 s.
-
-**Frontend: React (Vite) on Vercel.**
-1. **Predict:** fill in a passenger profile and ratings → probability of being satisfied plus the main reasons.
-2. **What-if simulator:** improve a service and see the effect on overall satisfaction, which shows where to invest.
-3. **Analysis:** the data-analysis work, i.e. scree plot, correlation circle, AFC maps, ACM profiles, and insights like "business travelers care about X, leisure travelers about Y".
-
-**Target user:** an airline manager deciding which services to improve.
+| Phase 1: professor's project (Q1–Q29 on DataSet3) | ✅ Done |
+| Phase 2: airline analysis (preprocessing, ACP, AFC, ACM) | ✅ Done |
+| Phase 2: ML model + SHAP | ✅ Done, model saved |
+| Backend (FastAPI) | ✅ Done, 5 tests pass |
+| Frontend (React + Vite) | ✅ Done, tested locally |
+| Deployment (Render + Vercel) | ⬜ To do |
+| Short report for the professor | ⬜ To do |
+| README.md | ⬜ To do |
 
 ---
 
-## Final report
+## 2. Structure
 
-1. **Part 1: Projet d'analyse de données.** Q1–Q29 on DataSet3, in French, following the brief's order.
-2. **Part 2: Passage à l'échelle.** Why a larger dataset, the same methodology on airline data, and a comparison of the findings.
-3. **Part 3: Modélisation et application.** ML models, evaluation, explainability, app architecture, link.
-4. **Limits and conclusion.**
+```
+projet/
+├── PLAN.md                     ← this file
+├── requirements.txt            ← notebook packages (add `shap`)
+├── .venv/                      ← notebook environment (Python 3.12, not in git)
+├── phase1-prof/
+│   ├── docs/RAMI Zohair.docx.pdf   ← the brief (29 questions, in French)
+│   ├── data/raw/               ← DataSet3 (40 respondents, 6 Likert items)
+│   ├── data/processed/         ← data_clean, dimensions, scores_acp, scores_categories
+│   └── notebooks/01_preprocessing → 02_acp → 03_afc → 04_acm   (in French)
+├── phase2-airline/
+│   ├── data/raw/               ← Kaggle train.csv / test.csv (NOT in git)
+│   ├── data/processed/         ← cleaned, scores, profiles CSVs (NOT in git)
+│   ├── notebooks/preprocessing → ACP → AFC → ACM → ML   (in English)
+│   ├── ml/models/model.joblib  ← trained pipeline (in git, 378 KB)
+│   ├── backend/                ← FastAPI (own .venv, Python 3.12)
+│   └── frontend/               ← React + Vite
+└── report/                     ← empty, the report goes here
+```
+
+Data source: https://www.kaggle.com/datasets/teejmahal20/airline-passenger-satisfaction
 
 ---
 
-## Roadmap
+## 3. Phase 1 results (professor's project, DataSet3, n = 40)
 
-- [x] Phase 1: `preprocessing.ipynb` (Q1–4)
-- [x] Phase 1: `acp.ipynb` (Q5–17)
-- [x] Phase 1: `afc.ipynb` (Q18–23)
-- [x] Phase 1: `acm.ipynb` (Q24–29)
-- [ ] Phase 1: write the report (part 1)
-- [ ] Phase 2: download and inspect the Airline dataset
-- [ ] Phase 2: preprocessing + ACP + AFC + ACM on the Airline data
-- [ ] Phase 2: train, evaluate and explain the ML models
-- [ ] Phase 2: FastAPI backend + deploy
-- [ ] Phase 2: React frontend + deploy on Vercel
-- [ ] Final report + send the link
+- **Preprocessing:** RPM detected as reversed (negative correlations with CBA −0.40 and SAR −0.45) and recoded 6 − X; alpha 0.39 → 0.49. Group RPM-CBA-SAR α = 0.68.
+- **ACP:** KMO = 0.59 (médiocre), Bartlett p = 0.005. 3 components kept (71.9%, brief asks 65–75%). After Varimax: **Dim1 = RPM, CBA, SAR**; **Dim2 = PDA, FAM**; C3 = RSP alone (not interpreted).
+- **Welch (sex):** significant on Dim1 (p = 0.04, d = 0.61), not on Dim2 (p = 0.16).
+- **AFC:** Sexe × Dim2 not significant (p = 0.69); Stsoc × Dim2 not significant (p = 0.32), a trend driven by Stsoc = 3 (3 people). Chi² conditions violated (small sample), permutation p-values used.
+- **ACM:** 3 profiles: moderate (50%), high (37.5%), low on Dim1 (12.5%).
+- No codebook was provided: variables are treated by their codes.
+
+## 4. Phase 2 results (airline, ~95,700 train / ~23,900 test)
+
+- **Preprocessing:** dropped `id`, `Unnamed: 0`, `Arrival Delay` (r ≈ 0.96 with Departure Delay, which also removed all missing values). Ratings of 0 mean "not applicable": rows with a 0 dropped (7.9%; those passengers were slightly more satisfied, 52% vs 43%). Outliers in Flight Distance (2%) and Departure Delay (13.4%) kept: real values.
+- **Alpha:** Comfort 0.874, Digital 0.807, Staff 0.801.
+- **ACP:** KMO = 0.787. 4 components (68.1%). Themes after Varimax:
+  - **Comfort:** Cleanliness, Food and drink, Seat comfort, Inflight entertainment
+  - **Convenience:** Online booking, Gate location, Departure/Arrival time, Wifi
+  - **Staff:** Inflight service, Baggage handling, On-board service, Leg room
+  - **Boarding:** Online boarding, Checkin service
+  - Cross-loadings: Wifi (C2/C4), Entertainment (C1/C3).
+- **AFC:** Class × Comfort: V = 0.16, Business 57% high comfort vs 38% Eco; Eco Plus ≈ Eco. Gender × Convenience: no link (p = 0.086, V = 0.007).
+- **ACM:** 4 theme levels active; class, travel type, customer type, gender, satisfaction supplementary. 4 profiles (K-means): Delighted 29% (85% satisfied), Good service weak convenience 32% (39%), Average weak staff 21% (21%), Poor experience 18% (7%). Satisfaction is the supplementary variable most linked to axis 1 (v-test 195).
+- **ML (5-fold CV ROC-AUC):** Gradient Boosting 0.9946, Random Forest 0.9937, Logistic Regression 0.9624, LDA 0.9586, QDA 0.9579 (reg_param=0.1), Naive Bayes 0.9398.
+- **Chosen model:** HistGradientBoostingClassifier in a pipeline (StandardScaler, log1p on skewed columns, OneHotEncoder). **Test: accuracy 96.4%, F1 0.958, ROC-AUC 0.995.** Catches 98.3% of unsatisfied passengers.
+- **SHAP top factors:** Type of travel, Online boarding, Wifi, Customer type, Class.
+
+---
+
+## 5. Backend (`phase2-airline/backend`)
+
+- `app/main.py`: `GET /health`, `POST /predict`, `GET /insights`. CORS origins from env var `ALLOWED_ORIGINS` (default `*`).
+- `app/model.py`: loads `../ml/models/model.joblib` (override with env var `MODEL_PATH`), prediction, SHAP grouped by original feature, theme scores.
+- `app/schemas.py`: input validation (ratings 1–5, choices as Literals), snake_case fields mapped to dataset columns.
+- `app/insights.json`: precomputed metrics, top factors, profiles, class × comfort.
+- `requirements.txt`: pinned versions (scikit-learn 1.10.0 must match the model).
+- Run: `cd phase2-airline/backend && .venv/bin/uvicorn app.main:app --reload` → http://localhost:8000/docs
+- Tests: `.venv/bin/python -m pytest -q` (5 pass).
+
+## 6. Frontend (`phase2-airline/frontend`)
+
+- React 18 + Vite 5, no UI library. White background, blue accent (`#0071ec`), sharp 4 px corners, system font, light mode only (user's choice). Original blue wing logo (`src/components/Logo.jsx`, `public/favicon.svg`).
+- **Landing** (`src/pages/Landing.jsx`): full-screen photo hero (Unsplash, hotlinked, credited in footer), then the story: 4 themes, how it works, findings (SHAP, class × comfort), 4 profiles, opportunity callout.
+- **Try** (`src/pages/Try.jsx`): questionnaire one question at a time (19 steps, keys 1–5, auto-advance), live prediction on the side, result page with reasons, "Biggest wins" (what-if with Apply), theme scores.
+- API URL from `VITE_API_URL` (see `.env.example`); insights fall back to the bundled `src/insights.json` if the API is down.
+- Run: `cd phase2-airline/frontend && npm install && npm run dev` → http://localhost:5173
+
+---
+
+## 7. What is left
+
+### 7.1 Deployment
+1. **Backend on Render** (free web service): root directory `phase2-airline/backend`, build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, Python 3.12 (set `PYTHON_VERSION=3.12.15`), health check `/health`. The model is loaded from `../ml/models/model.joblib`; check that Render keeps the parent folder when a root directory is set, otherwise set `MODEL_PATH` or copy the model. Free tier sleeps: the frontend already shows a "waking up" message.
+2. **Frontend on Vercel:** root directory `phase2-airline/frontend`, framework Vite, env var `VITE_API_URL=<Render URL>`.
+3. Set `ALLOWED_ORIGINS=<Vercel URL>` on Render.
+4. Test the live site end to end.
+
+### 7.2 Short report for the professor (in French, not too long)
+- Part 1: the professor's project (Q1–Q29), short answers with the key numbers from section 3.
+- Part 2: extension to the airline dataset: same method, results from section 4.
+- Part 3: ML model, evaluation, SHAP, app architecture and link.
+- Limits and conclusion.
+- Put it in `report/`.
+
+### 7.3 README.md
+What the project is, structure, how to get the data, how to run notebooks / backend / frontend, key results, live link.
+
+### 7.4 Small cleanups
+- Add `shap` to the root `requirements.txt`.
+- Phase 2 `preprocessing.ipynb` and `ML.ipynb` were run out of order: Restart and Run All before delivering.
+
+## 8. Working notes for the next session
+- The user is a beginner in ACP/AFC/ACM: explain simply and briefly, with small examples.
+- **VS Code overwrites files:** before editing a notebook, make sure it is saved and closed in VS Code (and Auto Save is on), otherwise unsaved VS Code buffers come back over the edited file.
+- Don't commit or push without the user asking.
