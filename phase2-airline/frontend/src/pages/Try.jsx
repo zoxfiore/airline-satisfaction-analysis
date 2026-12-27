@@ -62,7 +62,7 @@ function useLivePrediction(passenger) {
     const slowTimer = setTimeout(() => setState((s) => ({ ...s, slow: true })), 2500);
     const timer = setTimeout(() => {
       predict(passenger, controller.signal)
-        .then((result) => setState({ result, status: "ready", slow: false }))
+        .then((result) => setState({ result, status: "ready", slow: false, passenger }))
         .catch((e) => {
           if (e.name !== "AbortError") setState((s) => ({ ...s, status: "error", slow: false }));
         })
@@ -546,8 +546,11 @@ export default function Try() {
   }, []);
 
   useEffect(() => {
-    if (done && start.current == null && live.status === "ready") start.current = live.result.probability_satisfied;
-  }, [done, live]);
+    // Wait for the prediction of this exact passenger (picking an example changes it at the same time).
+    if (done && start.current == null && live.status === "ready" && live.passenger === passenger) {
+      start.current = live.result.probability_satisfied;
+    }
+  }, [done, live, passenger]);
 
   const finish = useCallback(() => {
     start.current = null;

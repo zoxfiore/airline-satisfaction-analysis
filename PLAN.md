@@ -18,9 +18,10 @@ This file is the handoff for a new session: what is done, where everything is, t
 | Backend (FastAPI) | ✅ Done, 11 tests pass |
 | Frontend (React + Vite) | ✅ Done, tested locally |
 | "Best offer" endpoint + Try page reframe | ✅ Done (section 7.0), tested in the browser |
-| Deployment (Render + Vercel) | ⬜ To do |
-| Short report for the professor | ⬜ To do |
-| README.md | ⬜ To do |
+| Deployment (Render + Vercel) | ✅ Done: app https://airline-satisfaction-analysis.vercel.app · API https://airsense-api-1c5n.onrender.com |
+| Short report for the professor | ✅ Done: `report/Rapport_RAMI_Zohair_AirSense.pdf` (3 pages, French, Pr. Sarah AOUHASSI) |
+| README.md | ✅ Done |
+| Small cleanups (7.4) | ✅ Done: `shap` in requirements, both notebooks re-run in order (model unchanged) |
 
 ---
 
