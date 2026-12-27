@@ -1,6 +1,6 @@
-from typing import Literal
+from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, create_model
 
 Rating = Field(ge=1, le=5)
 
@@ -56,6 +56,17 @@ class Passenger(BaseModel):
     checkin_service: int = Rating
     inflight_service: int = Rating
     cleanliness: int = Rating
+
+
+PROFILE_FIELDS = ["gender", "customer_type", "age", "type_of_travel", "travel_class", "flight_distance", "departure_delay"]
+RATING_FIELDS = [name for name in Passenger.model_fields if name not in PROFILE_FIELDS]
+
+# Same passenger, but the 14 ratings are optional: early in the trip only some are known.
+PartialPassenger = create_model(
+    "PartialPassenger",
+    __base__=Passenger,
+    **{name: (Optional[int], Field(None, ge=1, le=5)) for name in RATING_FIELDS},
+)
 
 
 FIELD_TO_COLUMN = {

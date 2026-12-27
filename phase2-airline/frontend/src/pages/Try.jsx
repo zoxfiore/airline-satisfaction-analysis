@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Ring from "../components/Ring.jsx";
-import { predict } from "../api.js";
+import { predict, recommend } from "../api.js";
 import {
   CHOICES,
   COLUMN_TO_FIELD,
+  COST_LABELS,
+  EARLY_FIELDS,
   FIELD_LABELS,
   PRESETS,
   RATING_LABELS,
@@ -11,9 +13,11 @@ import {
   RATING_SCALE,
   RATING_THEME,
   THEMES,
+  TYPICAL_RATINGS,
 } from "../data.js";
 
-const DEFAULTS = PRESETS[0].passenger;
+// Unanswered services keep the typical (median) rating, the same value the backend assumes.
+const DEFAULTS = { ...PRESETS[0].passenger, ...TYPICAL_RATINGS };
 
 const STEPS = [
   { kind: "choice", field: "type_of_travel", title: "Why are you flying?" },
@@ -35,7 +39,7 @@ const STEPS = [
       { field: "departure_delay", type: "range", min: 0, max: 300, step: 5, unit: "min late" },
     ],
   },
-  ...THEMES.flatMap((t) => t.ratings).map((field) => ({ kind: "rating", field, title: RATING_QUESTIONS[field] })),
+  ...Object.keys(RATING_QUESTIONS).map((field) => ({ kind: "rating", field, title: RATING_QUESTIONS[field] })),
 ];
 
 const RATING_COUNT = STEPS.filter((s) => s.kind === "rating").length;
@@ -99,6 +103,26 @@ function useWins(passenger, result) {
   return wins;
 }
 
+// Only the ratings that were actually given: the backend fills in the rest and says so.
+function knownOnly(passenger, answered) {
+  return Object.fromEntries(Object.entries(passenger).filter(([field]) => !(field in RATING_LABELS) || answered.has(field)));
+}
+
+function useOffers(passenger, answered) {
+  const [state, setState] = useState({ data: null, status: "loading" });
+  useEffect(() => {
+    const controller = new AbortController();
+    setState((s) => ({ ...s, status: "loading" }));
+    recommend(knownOnly(passenger, answered), controller.signal)
+      .then((data) => setState({ data, status: "ready" }))
+      .catch((e) => {
+        if (e.name !== "AbortError") setState((s) => ({ ...s, status: "error" }));
+      });
+    return () => controller.abort();
+  }, [passenger, answered]);
+  return state;
+}
+
 function Options({ field, options, value, onPick, big }) {
   return (
     <div className={`options${big ? " options-big" : ""}`} role="radiogroup" aria-label={FIELD_LABELS[field]}>
@@ -147,6 +171,24 @@ function LiveMeter({ live }) {
   );
 }
 
+function EarlyWarning({ answered, onFinish }) {
+  const ready = EARLY_FIELDS.every((f) => answered.has(f));
+  const remaining = Object.keys(RATING_LABELS).filter((f) => !answered.has(f)).length;
+  if (!ready || remaining === 0) return null;
+  return (
+    <div className="early">
+      <p className="early-title">Early warning</p>
+      <p className="small">
+        Booking, check-in, boarding and Wi-Fi are known before landing. Get the best offer now; the {remaining} other
+        services are assumed typical.
+      </p>
+      <button type="button" className="button button-secondary button-small" onClick={onFinish}>
+        Get Best Offer Now
+      </button>
+    </div>
+  );
+}
+
 function Questionnaire({ passenger, answered, setField, step, setStep, live, onFinish, onExample }) {
   const current = STEPS[step];
   const isLast = step === STEPS.length - 1;
@@ -183,6 +225,7 @@ function Questionnaire({ passenger, answered, setField, step, setStep, live, onF
   }, [current, back, next, pick]);
 
   const progress = ((step + (answered.has(current.field) ? 1 : 0)) / STEPS.length) * 100;
+  const Title = step === 0 ? "h2" : "h1";
 
   return (
     <div className="quiz">
@@ -205,10 +248,19 @@ function Questionnaire({ passenger, answered, setField, step, setStep, live, onF
 
       <div className="quiz-body">
         <div className="question" key={step}>
+          {step === 0 && (
+            <header className="intro">
+              <h1 className="intro-title">Simulate a passenger.</h1>
+              <p className="intro-lead">
+                Describe a flight the way a passenger would rate it, see what drives their satisfaction, and find the
+                best offer to win them back.
+              </p>
+            </header>
+          )}
           <p className="eyebrow">
             {current.kind === "rating" ? `${RATING_THEME[current.field]} · Service ${ratingIndex} of ${RATING_COUNT}` : "Your trip"}
           </p>
-          <h1 className="question-title">{current.title}</h1>
+          <Title className="question-title">{current.title}</Title>
 
           {current.kind === "choice" && (
             <Options
@@ -269,15 +321,105 @@ function Questionnaire({ passenger, answered, setField, step, setStep, live, onF
           <p className="muted small">
             The model re-predicts after every answer. Questions you haven’t reached yet keep a typical answer.
           </p>
+          <EarlyWarning answered={answered} onFinish={onFinish} />
         </aside>
       </div>
     </div>
   );
 }
 
-function Result({ passenger, setField, live, start, onEdit, onRestart }) {
+function gainText(gain) {
+  const pts = Math.round(gain);
+  return pts > 0 ? `+${pts} pts` : pts < 0 ? `−${-pts} pts` : "No gain";
+}
+
+function changeText(passenger, changes) {
+  return Object.entries(changes)
+    .map(([field, value]) => `${FIELD_LABELS[field]} ${display(field, passenger[field])} → ${display(field, value)}`)
+    .join(", ");
+}
+
+function BestOffer({ passenger, offers, onApply }) {
+  const { data, status } = offers;
+  if (!data) {
+    return (
+      <section className="card offers">
+        <h2 className="card-title">Best offer</h2>
+        <p className="empty">{status === "error" ? "The offers can’t be simulated right now." : "Simulating offers…"}</p>
+      </section>
+    );
+  }
+
+  const best = data.offers.find((o) => o.recommended);
+  const others = data.offers.filter((o) => o !== best);
+  const pct = (p) => `${Math.round(p * 100)}%`;
+
+  return (
+    <section className={`card offers${status === "loading" ? " offers-busy" : ""}`} aria-live="polite">
+      <h2 className="card-title">Best offer</h2>
+      <p className="muted small">What the airline could offer this passenger, simulated by the model and ranked by gain.</p>
+
+      {best ? (
+        <div className="best-offer">
+          <div className="best-text">
+            <p className="best-name">
+              {best.name} <span className="cost">{COST_LABELS[best.cost]}</span>
+            </p>
+            <p className="small">{best.reason}</p>
+            <p className="muted small">Simulated as {changeText(passenger, best.changes)}.</p>
+          </div>
+          <div className="best-gain">
+            <span className="best-points">{gainText(best.gain)}</span>
+            <span className="muted small">
+              {pct(data.probability_satisfied)} → {pct(best.probability_satisfied)}
+            </span>
+          </div>
+          <button type="button" className="button button-prominent button-small" onClick={() => onApply(best.changes)}>
+            Apply
+          </button>
+        </div>
+      ) : (
+        <p className="empty">No offer in the catalogue would raise this passenger’s satisfaction.</p>
+      )}
+
+      <ol className="offer-list">
+        {others.map((o) => {
+          const empty = Object.keys(o.changes).length === 0;
+          return (
+            <li key={o.id} className="offer">
+              <span className="offer-text">
+                <strong>{o.name}</strong>
+                <span className="muted small">{empty ? o.reason : changeText(passenger, o.changes)}</span>
+              </span>
+              <span className="cost">{COST_LABELS[o.cost]}</span>
+              <span className={`offer-gain${o.gain >= 0.5 ? " offer-gain-up" : ""}`}>{gainText(o.gain)}</span>
+              <button type="button" className="button button-secondary button-small" disabled={empty} onClick={() => onApply(o.changes)}>
+                Apply
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      {data.assumed.length > 0 && (
+        <p className="note">
+          <strong>Early warning.</strong> {data.assumed.length} services not rated yet are assumed typical (the median
+          passenger): {data.assumed.map((f) => RATING_LABELS[f]).join(", ")}.
+        </p>
+      )}
+      <p className="card-note">
+        Each offer is simulated as a better rating for the services it touches (a Wi-Fi pass means Wi-Fi rated 5/5).
+        This is an assumption, not a measured effect.
+      </p>
+    </section>
+  );
+}
+
+function Result({ passenger, answered, setField, live, start, onEdit, onRestart }) {
   const { result, status, slow, retry } = live;
   const wins = useWins(passenger, result);
+  const offers = useOffers(passenger, answered);
+  const applyChanges = (changes) => Object.entries(changes).forEach(([field, value]) => setField(field, value));
   const p = result?.probability_satisfied;
   const delta = p != null && start != null ? Math.round((p - start) * 100) : 0;
   const maxImpact = Math.max(...(result?.top_reasons ?? []).map((r) => Math.abs(r.impact)), 0.01);
@@ -287,7 +429,7 @@ function Result({ passenger, setField, live, start, onEdit, onRestart }) {
       <section className="result-hero card" aria-live="polite">
         <Ring value={p} size={200} caption="chance of being satisfied" busy={status === "loading"} />
         <div className="result-summary">
-          <p className="eyebrow">Your result</p>
+          <p className="eyebrow">This passenger</p>
           <h1 className="result-verdict">
             {p == null ? "Asking the model…" : p >= 0.5 ? "Likely satisfied." : "Likely not satisfied."}
           </h1>
@@ -317,6 +459,8 @@ function Result({ passenger, setField, live, start, onEdit, onRestart }) {
           </div>
         </div>
       </section>
+
+      <BestOffer passenger={passenger} offers={offers} onApply={applyChanges} />
 
       {result && (
         <div className="result-grid">
@@ -415,6 +559,7 @@ export default function Try() {
     return (
       <Result
         passenger={passenger}
+        answered={answered}
         setField={setField}
         live={live}
         start={start.current}

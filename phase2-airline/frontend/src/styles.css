@@ -1125,3 +1125,162 @@ p {
     -webkit-backdrop-filter: none;
   }
 }
+
+/* Try page intro and early warning */
+.intro {
+  margin-bottom: 48px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--separator);
+}
+
+.intro-title {
+  font-size: clamp(2.25rem, 4.4vw, 3.25rem);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.intro-lead {
+  max-width: 34rem;
+  margin-top: 14px;
+  color: var(--label-2);
+  font-size: 1.1875rem;
+  line-height: 1.6rem;
+}
+
+.early {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding-top: 14px;
+  border-top: 1px solid var(--separator);
+}
+
+.early-title {
+  color: var(--accent-text);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+/* Best offer */
+.offers {
+  margin-top: 16px;
+  transition: opacity 0.2s;
+}
+
+.offers-busy {
+  opacity: 0.6;
+}
+
+.best-offer {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 24px;
+  margin-top: 20px;
+  padding: 20px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-fill);
+  border-radius: var(--radius);
+}
+
+.best-text {
+  display: grid;
+  gap: 4px;
+}
+
+.best-name {
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.best-gain {
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.best-points {
+  color: var(--accent-text);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.cost {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--separator);
+  border-radius: 3px;
+  color: var(--label-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.1rem;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.offer-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.offer {
+  display: grid;
+  grid-template-columns: 1fr 7rem 5rem auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--separator);
+  font-size: 0.9375rem;
+}
+
+.offer-text {
+  display: grid;
+  gap: 2px;
+}
+
+.offer .cost {
+  justify-self: start;
+}
+
+.offer-gain {
+  color: var(--label-2);
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.offer-gain-up {
+  color: var(--accent-text);
+}
+
+@media (max-width: 640px) {
+  .best-offer {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .best-gain {
+    justify-items: start;
+  }
+
+  .best-offer .button {
+    justify-self: start;
+  }
+
+  .offer {
+    grid-template-columns: 1fr auto;
+  }
+
+  .offer .cost {
+    grid-row: 2;
+  }
+
+  .offer .button {
+    grid-row: 2;
+    justify-self: end;
+  }
+}

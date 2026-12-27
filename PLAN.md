@@ -15,9 +15,9 @@ This file is the handoff for a new session: what is done, where everything is, t
 | Phase 1: professor's project (Q1–Q29 on DataSet3) | ✅ Done |
 | Phase 2: airline analysis (preprocessing, ACP, AFC, ACM) | ✅ Done |
 | Phase 2: ML model + SHAP | ✅ Done, model saved |
-| Backend (FastAPI) | ✅ Done, 5 tests pass |
+| Backend (FastAPI) | ✅ Done, 11 tests pass |
 | Frontend (React + Vite) | ✅ Done, tested locally |
-| "Best offer" endpoint + Try page reframe | ⬜ To do (section 7.0) |
+| "Best offer" endpoint + Try page reframe | ✅ Done (section 7.0), tested in the browser |
 | Deployment (Render + Vercel) | ⬜ To do |
 | Short report for the professor | ⬜ To do |
 | README.md | ⬜ To do |
@@ -79,19 +79,20 @@ Data source: https://www.kaggle.com/datasets/teejmahal20/airline-passenger-satis
 
 ## 5. Backend (`phase2-airline/backend`)
 
-- `app/main.py`: `GET /health`, `POST /predict`, `GET /insights`. CORS origins from env var `ALLOWED_ORIGINS` (default `*`).
+- `app/main.py`: `GET /health`, `POST /predict`, `POST /recommend`, `GET /insights`. CORS origins from env var `ALLOWED_ORIGINS` (default `*`).
 - `app/model.py`: loads `../ml/models/model.joblib` (override with env var `MODEL_PATH`), prediction, SHAP grouped by original feature, theme scores.
-- `app/schemas.py`: input validation (ratings 1–5, choices as Literals), snake_case fields mapped to dataset columns.
+- `app/schemas.py`: input validation (ratings 1–5, choices as Literals), snake_case fields mapped to dataset columns. `PartialPassenger` = same with the 14 ratings optional (for `/recommend`).
+- `/recommend` (in `model.py`): missing ratings filled with the training medians (`TYPICAL_RATINGS`, listed in `assumed`), 6 offers in `OFFERS` simulated in one batch, sorted by gain (tie → cheaper), best flagged `recommended` only if gain ≥ 0.5 pts, `reason` from SHAP.
 - `app/insights.json`: precomputed metrics, top factors, profiles, class × comfort.
 - `requirements.txt`: pinned versions (scikit-learn 1.10.0 must match the model).
 - Run: `cd phase2-airline/backend && .venv/bin/uvicorn app.main:app --reload` → http://localhost:8000/docs
-- Tests: `.venv/bin/python -m pytest -q` (5 pass).
+- Tests: `.venv/bin/python -m pytest -q` (11 pass).
 
 ## 6. Frontend (`phase2-airline/frontend`)
 
 - React 18 + Vite 5, no UI library. White background, blue accent (`#0071ec`), sharp 4 px corners, system font, light mode only (user's choice). Original blue wing logo (`src/components/Logo.jsx`, `public/favicon.svg`).
 - **Landing** (`src/pages/Landing.jsx`): full-screen photo hero (Unsplash, hotlinked, credited in footer), then the story: 4 themes, how it works, findings (SHAP, class × comfort), 4 profiles, opportunity callout.
-- **Try** (`src/pages/Try.jsx`): questionnaire one question at a time (19 steps, keys 1–5, auto-advance), live prediction on the side, result page with reasons, "Biggest wins" (what-if with Apply), theme scores.
+- **Try** (`src/pages/Try.jsx`): "Simulate a passenger." intro, questionnaire one question at a time (19 steps, keys 1–5, auto-advance), ratings in trip order (booking, flight times, gate, check-in, boarding, Wi-Fi first). After those 6, an **Early warning** box in the side panel jumps to the result with the rest assumed. Unanswered ratings use the same medians as the backend (`TYPICAL_RATINGS` in `data.js`). Result page: **Best offer** card (recommended offer highlighted, others ranked with gain and cost, Apply, assumed list, honesty note), reasons, "Biggest wins", theme scores.
 - API URL from `VITE_API_URL` (see `.env.example`); insights fall back to the bundled `src/insights.json` if the API is down.
 - Run: `cd phase2-airline/frontend && npm install && npm run dev` → http://localhost:5173
 
@@ -99,7 +100,11 @@ Data source: https://www.kaggle.com/datasets/teejmahal20/airline-passenger-satis
 
 ## 7. What is left
 
-### 7.0 New feature: "best offer" recommendation (do this before deploying)
+### 7.0 New feature: "best offer" recommendation ✅ done
+
+**Finding while building it: the model is not monotonic.** On 2,000 test passengers × 6 offers, about 13% of simulated offers give a negative gain, and about 2% lower satisfaction by more than 5 points (worst −88). Lounge (gate +1) and the Business upgrade cause most of the big drops. This is a quirk of the trees, not of the code. The endpoint reports these gains as they are and never recommends an offer with no gain. Possible fix: retrain with `monotonic_cst` (+1 on the 14 ratings) in `HistGradientBoostingClassifier`, check the test metrics barely move, re-save `model.joblib`. Mention this limit in the report either way.
+
+Original spec, kept for reference:
 
 **Why:** predicting satisfaction for a flight that already happened is weak on its own (the passenger could just be asked). The real value is for the **airline**: understand what drives satisfaction, simulate changes, and **choose the best action for a given passenger**, ideally **before they land** using only what is already known (booking, check-in, boarding, wifi…).
 

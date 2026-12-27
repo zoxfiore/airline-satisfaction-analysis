@@ -143,13 +143,14 @@ export const PHOTO = {
   page: "https://unsplash.com/photos/woman-sitting-inside-airliner-1Z0ALSrFo38",
 };
 
+// In the order of the trip, so the services known before landing come first.
 export const RATING_QUESTIONS = {
   ease_of_online_booking: "How easy was it to book online?",
   departure_arrival_time_convenient: "Did the flight times suit you?",
   gate_location: "How convenient was the gate location?",
-  inflight_wifi_service: "How was the Wi-Fi on board?",
-  online_boarding: "How smooth was online boarding?",
   checkin_service: "How was the check-in?",
+  online_boarding: "How smooth was online boarding?",
+  inflight_wifi_service: "How was the Wi-Fi on board?",
   seat_comfort: "How comfortable was your seat?",
   leg_room_service: "Did you have enough legroom?",
   cleanliness: "How clean was the cabin?",
@@ -169,3 +170,18 @@ export const RATING_SCALE = [
 ];
 
 export const RATING_THEME = Object.fromEntries(THEMES.flatMap((t) => t.ratings.map((r) => [r, t.title])));
+
+// Training medians: the backend uses the same values for ratings that are not known yet.
+export const TYPICAL_RATINGS = {
+  inflight_wifi_service: 3, departure_arrival_time_convenient: 3, ease_of_online_booking: 3, gate_location: 3,
+  food_and_drink: 3, online_boarding: 4, seat_comfort: 4, inflight_entertainment: 4, on_board_service: 4,
+  leg_room_service: 4, baggage_handling: 4, checkin_service: 3, inflight_service: 4, cleanliness: 3,
+};
+
+// Services the airline already knows about before the plane lands (asked first).
+export const EARLY_FIELDS = [
+  "ease_of_online_booking", "departure_arrival_time_convenient", "gate_location",
+  "checkin_service", "online_boarding", "inflight_wifi_service",
+];
+
+export const COST_LABELS = { low: "Low cost", medium: "Medium cost", high: "High cost" };

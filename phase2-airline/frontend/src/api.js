@@ -17,6 +17,10 @@ export function predict(passenger, signal) {
   return request("/predict", { method: "POST", body: JSON.stringify(passenger), signal });
 }
 
+export function recommend(passenger, signal) {
+  return request("/recommend", { method: "POST", body: JSON.stringify(passenger), signal });
+}
+
 export async function getInsights() {
   try {
     return await request("/insights");

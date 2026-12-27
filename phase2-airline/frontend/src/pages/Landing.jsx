@@ -83,15 +83,15 @@ export default function Landing() {
     <>
       <section className="hero" style={{ "--photo": `url("${PHOTO.url}")` }}>
         <div className="hero-content">
-          <p className="hero-eyebrow">Passenger satisfaction, predicted</p>
+          <p className="hero-eyebrow">Passenger satisfaction, for airlines</p>
           <h1>Know how they’ll feel before they land.</h1>
           <p className="hero-lead">
-            AirSense learned from {m.n_train.toLocaleString("en-US")} real passengers. Answer a few questions about one
-            flight and it tells you how likely that passenger is to be satisfied, and exactly why.
+            AirSense learned from {m.n_train.toLocaleString("en-US")} real passengers. Describe one flight and it shows how
+            likely that passenger is to be satisfied, what drives it, and which offer would win them back.
           </p>
           <div className="hero-actions">
             <a className="button button-prominent button-large" href="#/try">
-              Try It
+              Simulate a Passenger
             </a>
             <a className="button button-ghost button-large" href="#/#how">
               How It Works
@@ -146,8 +146,11 @@ export default function Landing() {
         <ol className="grid-3 steps">
           <li className="card">
             <span className="step-number">1</span>
-            <h3>Answer the questions</h3>
-            <p className="muted small">One at a time: the trip, then each of the 14 services, from 1 to 5.</p>
+            <h3>Describe the flight</h3>
+            <p className="muted small">
+              The trip, then each of the 14 services rated from 1 to 5, as the passenger would. Stop after boarding and
+              Wi-Fi for an early warning.
+            </p>
           </li>
           <li className="card">
             <span className="step-number">2</span>
@@ -159,9 +162,10 @@ export default function Landing() {
           </li>
           <li className="card">
             <span className="step-number">3</span>
-            <h3>Read the why</h3>
+            <h3>Pick the best offer</h3>
             <p className="muted small">
-              See what pushed the result up or down, and which single improvement would help the most.
+              See what pushed the result up or down, and which offer, from a Wi-Fi pass to an upgrade, would raise
+              satisfaction the most.
             </p>
           </li>
         </ol>
@@ -225,10 +229,10 @@ export default function Landing() {
       </section>
 
       <section className="final-cta">
-        <h2>Rate a flight in under a minute.</h2>
-        <p>The prediction moves with every answer.</p>
+        <h2>Simulate a passenger in under a minute.</h2>
+        <p>Find the offer that wins them back, before they land.</p>
         <a className="button button-inverse button-large" href="#/try">
-          Try It
+          Simulate a Passenger
         </a>
       </section>
     </>
